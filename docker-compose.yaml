@@ -1,12 +1,12 @@
 # Quick-start example. More scenarios (Plex, HTTPS with Caddy, Tailscale,
 # Cloudflare Tunnel, yt-dlp over a VPN, every option documented) are in ./examples.
 
-# Example: run the Diapason Uploader next to Navidrome, sharing the music volume.
+# Example: run the Diapason Sidecar next to Navidrome, sharing the music volume.
 #
 #   docker compose up -d
 #
-# The uploader and Navidrome MUST mount the SAME music directory so files the
-# uploader writes are seen by Navidrome's scanner.
+# The sidecar and Navidrome MUST mount the SAME music directory so files the
+# sidecar writes are seen by Navidrome's scanner.
 
 services:
   navidrome:
@@ -21,9 +21,9 @@ services:
       - ./data/navidrome:/data
       - ./music:/music:rw
 
-  diapason-uploader:
+  diapason-sidecar:
     build: .
-    # image: ghcr.io/nytuo/diapason-uploader:latest   # once published
+    # image: ghcr.io/nytuo/diapason-sidecar:latest   # once published
     restart: unless-stopped
     # host networking is required for mDNS auto-discovery (DIAPASON_MDNS_ENABLED):
     # multicast doesn't traverse Docker's default bridge network, so devices on
@@ -46,6 +46,10 @@ services:
       # streams and downloads YouTube *through* this server (so its IP, not the
       # phone's, talks to YouTube) and yt-dlp self-updates daily.
       # DIAPASON_YTDLP_ENABLED: "true"
+      # Optional: let the app edit the tags of files already in the library. See
+      # examples/docker-compose.tagger.yaml (needs a /backups volume too).
+      # DIAPASON_TAGGER_ENABLED: "true"
+      # DIAPASON_TAGGER_TOKEN: "another-long-random-token"
       # Trigger a Navidrome rescan after uploads settle:
       DIAPASON_NAVIDROME_URL: http://navidrome:4533
       DIAPASON_NAVIDROME_USER: admin

@@ -12,6 +12,8 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+
+	"github.com/nytuo/diapason-sidecar/internal/legacy"
 )
 
 type Metadata struct {
@@ -40,7 +42,13 @@ type Library struct {
 	index map[string]string
 }
 
-const indexFile = ".diapason-uploader-index.json"
+const indexFile = ".diapason-sidecar-index.json"
+
+// Names used when the service was the "uploader".
+const (
+	legacyIndexFile   = ".diapason-uploader-index.json"
+	legacyIncomingDir = ".diapason-uploader-incoming"
+)
 
 // DefaultPathTemplate mirrors the layout most music servers expect.
 const DefaultPathTemplate = "{artist}/{album}/{track2} - {title}.{ext}"
@@ -52,6 +60,10 @@ func Open(dir, template string) (*Library, error) {
 	}
 	l := &Library{root: dir, template: template, index: map[string]string{}}
 	_ = os.RemoveAll(filepath.Join(dir, IncomingDir))
+	_ = os.RemoveAll(filepath.Join(dir, legacyIncomingDir))
+	if err := legacy.Rename(dir, legacyIndexFile, indexFile); err != nil {
+		return nil, err
+	}
 	l.loadIndex()
 	return l, nil
 }
@@ -74,9 +86,9 @@ func (l *Library) Exists(hash string) (string, bool) {
 	return "", false
 }
 
-// IncomingDir is the uploader-owned scratch directory (inside the library root,
+// IncomingDir is the sidecar-owned scratch directory (inside the library root,
 // so a final rename stays on one filesystem) where uploads are staged.
-const IncomingDir = ".diapason-uploader-incoming"
+const IncomingDir = ".diapason-sidecar-incoming"
 
 // Store streams src into the library at a path derived from meta.
 func (l *Library) Store(meta Metadata, src io.Reader) (Result, error) {

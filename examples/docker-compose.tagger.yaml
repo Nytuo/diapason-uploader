@@ -1,0 +1,25 @@
+# Navidrome with the sidecar's tag writer, so the app can edit tags in the files.
+#
+#   DIAPASON_TAGGER_TOKEN=$(openssl rand -hex 24) docker compose -f docker-compose.tagger.yaml up -d
+#
+# Create ./tagger-backups first, writable by the user below.
+
+services:
+  diapason-sidecar:
+    image: ghcr.io/nytuo/diapason-sidecar:latest
+    restart: unless-stopped
+    # The user and group that own the music files.
+    user: "1000:1000"
+    ports:
+      - "8688:8688"
+    environment:
+      DIAPASON_PLAIN_HTTP_OK: "true"   # LAN/VPN only
+      DIAPASON_TAGGER_ENABLED: "true"
+      DIAPASON_TAGGER_TOKEN: ${DIAPASON_TAGGER_TOKEN:?set a random token of at least 24 characters}
+      # DIAPASON_TAGGER_READ_ONLY: "true"
+      # DIAPASON_TAGGER_BACKUP_DAYS: "30"
+      # DIAPASON_TAGGER_LIBRARY: "/music"          # default: DIAPASON_MUSIC_DIR
+    volumes:
+      - /path/to/music:/music                    # the same folder Navidrome reads, writable
+      - ./tagger-backups:/backups                # outside the music folder
+    security_opt: ["no-new-privileges:true"]

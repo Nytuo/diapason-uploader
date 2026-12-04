@@ -2,7 +2,7 @@
 # terminates HTTPS for you.
 #
 # 1. Zero Trust dashboard → Networks → Tunnels → create one, copy its token.
-# 2. Add a public hostname: music-upload.example.com → http://diapason-uploader:8688
+# 2. Add a public hostname: music-upload.example.com → http://diapason-sidecar:8688
 # 3. In the app use https://music-upload.example.com with policy "Anywhere".
 #
 # Cloudflare's free plan caps request bodies at 100 MB; bigger files fail there.
@@ -19,8 +19,8 @@ services:
     environment:
       TUNNEL_TOKEN: "your-tunnel-token"
 
-  diapason-uploader:
-    image: ghcr.io/nytuo/diapason-uploader:latest
+  diapason-sidecar:
+    image: ghcr.io/nytuo/diapason-sidecar:latest
     restart: unless-stopped
     environment:
       DIAPASON_MUSIC_DIR: /music

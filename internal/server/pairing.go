@@ -12,7 +12,7 @@ import (
 // Pairing handshake
 //
 // Goal: one-tap setup from the app without ever broadcasting a secret. The app
-// finds the uploader over mDNS, then POSTs /api/v1/pair. If — and only if —
+// finds the sidecar over mDNS, then POSTs /api/v1/pair. If — and only if —
 //   - pairing is currently open (a short window after first start, reopened by
 //     an already-paired device, or permanently with DIAPASON_PAIRING=open), and
 //   - the request comes straight from a private/loopback/VPN address (not via a
@@ -81,7 +81,7 @@ func (s *Server) handlePair(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !s.pairingOpen() {
-		deny(http.StatusForbidden, "pairing is closed — open it from an already-paired device or restart the uploader")
+		deny(http.StatusForbidden, "pairing is closed — open it from an already-paired device or restart the sidecar")
 		return
 	}
 	if !s.cfg.PairingPublic && !s.directLocalPeer(r) {

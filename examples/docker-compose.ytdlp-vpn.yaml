@@ -17,8 +17,8 @@ services:
       WIREGUARD_ADDRESSES: "10.64.0.2/32"
       HTTPPROXY: "on"                    # listens on :8888 inside the compose network
 
-  diapason-uploader:
-    image: ghcr.io/nytuo/diapason-uploader:latest
+  diapason-sidecar:
+    image: ghcr.io/nytuo/diapason-sidecar:latest
     restart: unless-stopped
     ports:
       - "8688:8688"

@@ -14,7 +14,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/nytuo/diapason-uploader/internal/config"
+	"github.com/nytuo/diapason-sidecar/internal/config"
 )
 
 type Trigger struct {
@@ -76,7 +76,7 @@ func (t *Trigger) navidrome(ctx context.Context) error {
 	q.Set("t", token)
 	q.Set("s", salt)
 	q.Set("v", "1.16.1")
-	q.Set("c", "diapason-uploader")
+	q.Set("c", "diapason-sidecar")
 	q.Set("f", "json")
 	u := t.cfg.NavidromeURL + "/rest/startScan?" + q.Encode()
 	return t.get(ctx, u)

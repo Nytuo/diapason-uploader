@@ -1,10 +1,10 @@
-# Reach the uploader from anywhere over Tailscale — no open ports, no
+# Reach the sidecar from anywhere over Tailscale — no open ports, no
 # certificates to manage. The tailnet already encrypts the traffic, so plain
 # HTTP inside it is fine (the app treats *.ts.net and 100.64.0.0/10 as private).
 #
 # 1. Create an auth key: https://login.tailscale.com/admin/settings/keys
 # 2. docker compose -f docker-compose.tailscale.yaml up -d
-# 3. In the app use  http://diapason-uploader.<your-tailnet>.ts.net:8688
+# 3. In the app use  http://diapason-sidecar.<your-tailnet>.ts.net:8688
 #    (or the 100.x address). Pairing works over the tailnet too.
 #
 # Want https:// on the tailnet instead? Run `tailscale serve --bg 8688` in the
@@ -13,7 +13,7 @@
 services:
   tailscale:
     image: tailscale/tailscale:latest
-    hostname: diapason-uploader
+    hostname: diapason-sidecar
     restart: unless-stopped
     environment:
       TS_AUTHKEY: "tskey-auth-xxxxxxxx"
@@ -25,8 +25,8 @@ services:
     volumes:
       - ./data/tailscale:/var/lib/tailscale
 
-  diapason-uploader:
-    image: ghcr.io/nytuo/diapason-uploader:latest
+  diapason-sidecar:
+    image: ghcr.io/nytuo/diapason-sidecar:latest
     restart: unless-stopped
     network_mode: service:tailscale     # shares the tailscale container's network
     environment:

@@ -15,7 +15,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nytuo/diapason-uploader/internal/ytdlp"
+	"github.com/nytuo/diapason-sidecar/internal/ytdlp"
 )
 
 const maxDownloadBody = 8 << 10

@@ -1,6 +1,6 @@
-/diapason-uploader
+/diapason-sidecar
 /out/
 /music/
 /data/
 *.tmp
-.diapason-uploader-index.json
+.diapason-sidecar-index.json

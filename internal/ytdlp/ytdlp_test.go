@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nytuo/diapason-uploader/internal/config"
+	"github.com/nytuo/diapason-sidecar/internal/config"
 )
 
 func TestParseTarget(t *testing.T) {

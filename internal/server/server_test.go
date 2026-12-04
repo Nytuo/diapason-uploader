@@ -13,9 +13,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nytuo/diapason-uploader/internal/config"
-	"github.com/nytuo/diapason-uploader/internal/devices"
-	"github.com/nytuo/diapason-uploader/internal/library"
+	"github.com/nytuo/diapason-sidecar/internal/config"
+	"github.com/nytuo/diapason-sidecar/internal/devices"
+	"github.com/nytuo/diapason-sidecar/internal/library"
 )
 
 const testToken = "0123456789abcdef0123456789abcdef"

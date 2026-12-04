@@ -17,11 +17,12 @@ import (
 	"sync"
 	"time"
 
-	"github.com/nytuo/diapason-uploader/internal/config"
-	"github.com/nytuo/diapason-uploader/internal/devices"
-	"github.com/nytuo/diapason-uploader/internal/library"
-	"github.com/nytuo/diapason-uploader/internal/rescan"
-	"github.com/nytuo/diapason-uploader/internal/ytdlp"
+	"github.com/nytuo/diapason-sidecar/internal/config"
+	"github.com/nytuo/diapason-sidecar/internal/devices"
+	"github.com/nytuo/diapason-sidecar/internal/library"
+	"github.com/nytuo/diapason-sidecar/internal/rescan"
+	"github.com/nytuo/diapason-sidecar/internal/tagger"
+	"github.com/nytuo/diapason-sidecar/internal/ytdlp"
 )
 
 const (
@@ -50,6 +51,10 @@ type Server struct {
 	jobs   *jobStore
 	bgCtx  context.Context
 	stream *streamProxy
+
+	tagger        *tagger.Tagger
+	taggerDigest  [sha256.Size]byte
+	taggerLimiter *authLimiter
 }
 
 // New builds the server. yt may be nil when the yt-dlp proxy is disabled.
@@ -68,6 +73,8 @@ func New(bgCtx context.Context, cfg *config.Config, lib *library.Library, r *res
 		jobs:        newJobStore(),
 		bgCtx:       bgCtx,
 		stream:      newStreamProxy(),
+
+		taggerLimiter: newAuthLimiter(),
 	}
 	if cfg.Pairing == "window" && devs.Count() == 0 {
 		s.openPairingWindow()
@@ -100,6 +107,7 @@ func (s *Server) Handler() http.Handler {
 		mux.HandleFunc("POST /api/v1/ytdlp/download", s.auth(s.handleYtDownload))
 		mux.HandleFunc("GET /api/v1/ytdlp/jobs/{id}", s.auth(s.handleYtJob))
 	}
+	s.taggerRoutes(mux)
 	return s.secure(logging(s.cfg.TrustedProxies, withDeadline(apiDeadline, mux.ServeHTTP)))
 }
 
@@ -114,6 +122,7 @@ func (s *Server) handleCapabilities(w http.ResponseWriter, _ *http.Request) {
 		"version": 1,
 		"upload":  true,
 		"ytdlp":   s.yt != nil,
+		"tagger":  s.tagger != nil,
 		"pairing": s.cfg.Pairing != "off",
 	}
 	if s.cfg.PublicURL != "" {
@@ -164,7 +173,7 @@ func (s *Server) handleUpload(w http.ResponseWriter, r *http.Request) {
 		part, err := reader.NextPart()
 		if err != nil {
 			if tooLarge(err) {
-				writeErrCode(w, http.StatusRequestEntityTooLarge, "uploader", "too_large",
+				writeErrCode(w, http.StatusRequestEntityTooLarge, "sidecar", "too_large",
 					"That file is larger than this server accepts (DIAPASON_MAX_UPLOAD_BYTES).", err.Error())
 				return
 			}
@@ -189,12 +198,12 @@ func (s *Server) handleUpload(w http.ResponseWriter, r *http.Request) {
 			res, err = s.lib.Store(meta, part)
 			if err != nil {
 				if tooLarge(err) {
-					writeErrCode(w, http.StatusRequestEntityTooLarge, "uploader", "too_large",
+					writeErrCode(w, http.StatusRequestEntityTooLarge, "sidecar", "too_large",
 						"That file is larger than this server accepts (DIAPASON_MAX_UPLOAD_BYTES).", err.Error())
 					return
 				}
 				log.Printf("store: %v", err)
-				writeErrCode(w, http.StatusInternalServerError, "uploader", "storage_failed",
+				writeErrCode(w, http.StatusInternalServerError, "sidecar", "storage_failed",
 					"The server couldn't save the file to the library — check the folder's permissions and free space.", err.Error())
 				return
 			}
@@ -351,7 +360,7 @@ func writeErr(w http.ResponseWriter, status int, msg string) {
 	if code == "" {
 		code = "error"
 	}
-	component := "uploader"
+	component := "sidecar"
 	switch status {
 	case http.StatusUnauthorized:
 		component = "auth"

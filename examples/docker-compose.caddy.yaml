@@ -6,7 +6,7 @@
 #
 #   music-upload.example.com {
 #       # Large uploads over slow links: don't buffer or time out early.
-#       reverse_proxy diapason-uploader:8688 {
+#       reverse_proxy diapason-sidecar:8688 {
 #           flush_interval -1
 #           transport http {
 #               read_timeout 30m
@@ -36,8 +36,8 @@ services:
       - caddy_config:/config
     networks: [edge]
 
-  diapason-uploader:
-    image: ghcr.io/nytuo/diapason-uploader:latest
+  diapason-sidecar:
+    image: ghcr.io/nytuo/diapason-sidecar:latest
     restart: unless-stopped
     networks: [edge]
     # ports:                            # LAN-only direct port, for first pairing

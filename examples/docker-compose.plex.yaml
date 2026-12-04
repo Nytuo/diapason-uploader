@@ -1,5 +1,5 @@
-# Uploader next to Plex instead of Navidrome. After each upload settles the
-# uploader asks Plex to refresh one library section.
+# Sidecar next to Plex instead of Navidrome. After each upload settles the
+# sidecar asks Plex to refresh one library section.
 #
 # Find your section id:  http://<plex>:32400/library/sections?X-Plex-Token=<token>
 # Token help: https://support.plex.tv/articles/204059436
@@ -17,8 +17,8 @@ services:
       - ./data/plex:/config
       - ./music:/music:rw
 
-  diapason-uploader:
-    image: ghcr.io/nytuo/diapason-uploader:latest
+  diapason-sidecar:
+    image: ghcr.io/nytuo/diapason-sidecar:latest
     restart: unless-stopped
     network_mode: host                  # lets mDNS discovery reach your LAN
     environment:

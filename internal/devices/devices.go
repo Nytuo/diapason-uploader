@@ -13,7 +13,11 @@ import (
 )
 
 // FileName is the state file kept next to the master token file.
-const FileName = ".diapason-uploader-devices.json"
+const (
+	FileName = ".diapason-sidecar-devices.json"
+	// LegacyFileName is what the service wrote when it was the "uploader".
+	LegacyFileName = ".diapason-uploader-devices.json"
+)
 
 const maxDevices = 64
 

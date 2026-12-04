@@ -1,10 +1,10 @@
-# Every Diapason Uploader feature in one file, with Navidrome.
+# Every Diapason Sidecar feature in one file, with Navidrome.
 # Uncomment what you need — each block says what it does and what it costs you.
 #
 #   cp docker-compose.full.yaml docker-compose.yaml && $EDITOR docker-compose.yaml
 #   docker compose up -d
 #
-# The uploader and Navidrome MUST mount the SAME music directory.
+# The sidecar and Navidrome MUST mount the SAME music directory.
 
 services:
   navidrome:
@@ -19,8 +19,8 @@ services:
       - ./data/navidrome:/data
       - ./music:/music:rw
 
-  diapason-uploader:
-    image: ghcr.io/nytuo/diapason-uploader:latest
+  diapason-sidecar:
+    image: ghcr.io/nytuo/diapason-sidecar:latest
     # build: ../                        # or build from this repository
     restart: unless-stopped
 
@@ -48,7 +48,7 @@ services:
 
       # ---- auth ---------------------------------------------------------------
       # Leave unset: a strong master token is generated once and stored in
-      # DIAPASON_STATE_DIR/.diapason-uploader-token (mode 0600).
+      # DIAPASON_STATE_DIR/.diapason-sidecar-token (mode 0600).
       # Or set your own (>= 24 chars, e.g. `openssl rand -hex 24`):
       # DIAPASON_AUTH_TOKEN: "change-me-to-a-long-random-token"
       # Keep the token and paired-device files out of the music share:
@@ -76,7 +76,7 @@ services:
       # DIAPASON_TLS_CERT: /certs/fullchain.pem
       # DIAPASON_TLS_KEY: /certs/privkey.pem
       # … or use a reverse proxy (see docker-compose.caddy.yaml) and tell the
-      # uploader which proxies to believe, so rate limiting is per real client:
+      # sidecar which proxies to believe, so rate limiting is per real client:
       # DIAPASON_TRUSTED_PROXIES: "172.18.0.0/16"
 
       # ---- rescan after uploads ----------------------------------------------
@@ -85,6 +85,17 @@ services:
       DIAPASON_NAVIDROME_PASSWORD: "your-navidrome-password"
       # DIAPASON_RESCAN_DEBOUNCE_SECS: "5"
       # For Plex see docker-compose.plex.yaml.
+
+      # ---- tag writer (optional) ---------------------------------------------
+      # Lets the app edit the tags of existing files. Off unless enabled; has a
+      # token of its own. Run the container as the owner of the music files
+      # (`user:`) and mount /backups below. See docker-compose.tagger.yaml.
+      # DIAPASON_TAGGER_ENABLED: "true"
+      # DIAPASON_TAGGER_TOKEN: "another-long-random-token"
+      # DIAPASON_TAGGER_LIBRARY: "/music"             # default: DIAPASON_MUSIC_DIR
+      # DIAPASON_TAGGER_BACKUP_DIR: "/backups"
+      # DIAPASON_TAGGER_BACKUP_DAYS: "30"
+      # DIAPASON_TAGGER_READ_ONLY: "false"
 
       # ---- yt-dlp proxy (optional) -------------------------------------------
       # The server — not the phone — searches, streams and downloads YouTube.
@@ -104,6 +115,7 @@ services:
     volumes:
       - ./music:/music:rw
       # - ./state:/state                # if DIAPASON_STATE_DIR=/state
+      # - ./tagger-backups:/backups     # tag writer originals, outside /music
       # - ./certs:/certs:ro             # if serving TLS directly
     depends_on:
       - navidrome

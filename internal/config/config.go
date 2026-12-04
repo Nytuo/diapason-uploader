@@ -1,4 +1,4 @@
-// Package config loads Diapason Uploader configuration from the environment.
+// Package config loads Diapason Sidecar configuration from the environment.
 package config
 
 import (
@@ -11,12 +11,16 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nytuo/diapason-uploader/internal/library"
+	"github.com/nytuo/diapason-sidecar/internal/library"
 )
 
-const TokenFileName = ".diapason-uploader-token"
+const (
+	TokenFileName = ".diapason-sidecar-token"
+	// LegacyTokenFileName is what the service wrote when it was the "uploader".
+	LegacyTokenFileName = ".diapason-uploader-token"
+)
 
-// Config holds the runtime configuration for the uploader service.
+// Config holds the runtime configuration for the sidecar service.
 type Config struct {
 	// MusicDir is the root of the server's music library. Uploaded files are
 	// written here and this is the directory Navidrome/Plex scan.
@@ -58,7 +62,19 @@ type Config struct {
 	TrustedProxies []*net.IPNet
 	WorkDir        string
 
-	YtDlp YtDlp
+	YtDlp  YtDlp
+	Tagger Tagger
+}
+
+// Tagger configures the optional tag writer, which changes existing library
+// files and therefore has a token of its own.
+type Tagger struct {
+	Enabled     bool
+	Token       string
+	Libraries   []string
+	BackupDir   string
+	ReadOnly    bool
+	KeepBackups time.Duration
 }
 
 // YtDlp configures the optional yt-dlp proxy feature.
@@ -100,7 +116,7 @@ func Load() (*Config, error) {
 		RescanDebounceSecs: int(envInt64("DIAPASON_RESCAN_DEBOUNCE_SECS", 5)),
 		MDNSEnabled:        envBool("DIAPASON_MDNS_ENABLED", true),
 		MDNSName:           env("DIAPASON_MDNS_NAME", hostname()),
-		WorkDir:            env("DIAPASON_WORK_DIR", filepath.Join(os.TempDir(), "diapason-uploader")),
+		WorkDir:            env("DIAPASON_WORK_DIR", filepath.Join(os.TempDir(), "diapason-sidecar")),
 		StateDir:           env("DIAPASON_STATE_DIR", ""),
 		Pairing:            strings.ToLower(env("DIAPASON_PAIRING", "window")),
 		PairingWindow:      time.Duration(envInt64("DIAPASON_PAIRING_WINDOW_MINUTES", 15)) * time.Minute,
@@ -120,6 +136,10 @@ func Load() (*Config, error) {
 			JSRuntime:       strings.ToLower(env("DIAPASON_YTDLP_JS_RUNTIME", "auto")),
 			TrendingURL:     env("DIAPASON_YTDLP_TRENDING_URL", DefaultTrendingURL),
 		},
+	}
+
+	if err := c.loadTagger(); err != nil {
+		return nil, err
 	}
 
 	if c.StateDir == "" {
@@ -162,6 +182,47 @@ func Load() (*Config, error) {
 	return c, nil
 }
 
+// loadTagger reads the DIAPASON_TAGGER_* variables. Switches are parsed
+// strictly: a mistyped read-only must not silently allow writing.
+func (c *Config) loadTagger() error {
+	var err error
+	flag := func(key string) bool {
+		v := strings.TrimSpace(os.Getenv(key))
+		if v == "" {
+			return false
+		}
+		b, parseErr := strconv.ParseBool(v)
+		if parseErr != nil && err == nil {
+			err = fmt.Errorf("%s must be true or false (got %q)", key, v)
+		}
+		return b
+	}
+	t := Tagger{Enabled: flag("DIAPASON_TAGGER_ENABLED")}
+	if err != nil || !t.Enabled {
+		return err
+	}
+	t.ReadOnly = flag("DIAPASON_TAGGER_READ_ONLY")
+	if err != nil {
+		return err
+	}
+	t.Token = strings.TrimSpace(os.Getenv("DIAPASON_TAGGER_TOKEN"))
+	if len(t.Token) < MinTokenLength {
+		return fmt.Errorf("DIAPASON_TAGGER_TOKEN must be at least %d characters when the tagger is enabled", MinTokenLength)
+	}
+	if t.Token == c.AuthToken {
+		return errors.New("DIAPASON_TAGGER_TOKEN must differ from DIAPASON_AUTH_TOKEN")
+	}
+	for _, dir := range filepath.SplitList(env("DIAPASON_TAGGER_LIBRARY", c.MusicDir)) {
+		if dir = strings.TrimSpace(dir); dir != "" {
+			t.Libraries = append(t.Libraries, dir)
+		}
+	}
+	t.BackupDir = env("DIAPASON_TAGGER_BACKUP_DIR", "/backups")
+	t.KeepBackups = time.Duration(envInt64("DIAPASON_TAGGER_BACKUP_DAYS", 30)) * 24 * time.Hour
+	c.Tagger = t
+	return nil
+}
+
 func (c *Config) TLSEnabled() bool { return c.TLSCert != "" && c.TLSKey != "" }
 
 func env(key, def string) string {
@@ -192,7 +253,7 @@ func envBool(key string, def bool) bool {
 func hostname() string {
 	h, err := os.Hostname()
 	if err != nil || h == "" {
-		return "diapason-uploader"
+		return "diapason-sidecar"
 	}
 	return h
 }

@@ -1,4 +1,4 @@
-// Package discovery advertises this uploader instance over mDNS so Diapason
+// Package discovery advertises this sidecar instance over mDNS so Diapason
 // clients can find it automatically.
 package discovery
 
@@ -9,7 +9,7 @@ import (
 )
 
 // ServiceType is the mDNS service type Diapason clients browse for.
-const ServiceType = "_diapason-uploader._tcp"
+const ServiceType = "_diapason-sidecar._tcp"
 
 const serviceDomain = "local."
 

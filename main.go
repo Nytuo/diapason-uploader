@@ -1,4 +1,4 @@
-// Command diapason-uploader is a small sidecar service that receives tracks from
+// Command diapason-sidecar is a small sidecar service that receives tracks from
 // Diapason clients and places them into a music library scanned by Navidrome or
 // Plex, then triggers a rescan. It solves the fact that neither server exposes a
 // music-ingest API — files must land on the server's disk.
@@ -17,23 +17,34 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/nytuo/diapason-uploader/internal/config"
-	"github.com/nytuo/diapason-uploader/internal/devices"
-	"github.com/nytuo/diapason-uploader/internal/discovery"
-	"github.com/nytuo/diapason-uploader/internal/library"
-	"github.com/nytuo/diapason-uploader/internal/rescan"
-	"github.com/nytuo/diapason-uploader/internal/server"
-	"github.com/nytuo/diapason-uploader/internal/token"
-	"github.com/nytuo/diapason-uploader/internal/ytdlp"
+	"github.com/nytuo/diapason-sidecar/internal/config"
+	"github.com/nytuo/diapason-sidecar/internal/devices"
+	"github.com/nytuo/diapason-sidecar/internal/discovery"
+	"github.com/nytuo/diapason-sidecar/internal/legacy"
+	"github.com/nytuo/diapason-sidecar/internal/library"
+	"github.com/nytuo/diapason-sidecar/internal/rescan"
+	"github.com/nytuo/diapason-sidecar/internal/server"
+	"github.com/nytuo/diapason-sidecar/internal/tagger"
+	"github.com/nytuo/diapason-sidecar/internal/token"
+	"github.com/nytuo/diapason-sidecar/internal/ytdlp"
 )
 
 func main() {
 	log.SetFlags(log.LstdFlags | log.Lmsgprefix)
-	log.SetPrefix("diapason-uploader ")
+	log.SetPrefix("diapason-sidecar ")
 
 	cfg, err := config.Load()
 	if err != nil {
 		log.Fatalf("config: %v", err)
+	}
+
+	for _, names := range [][2]string{
+		{config.LegacyTokenFileName, config.TokenFileName},
+		{devices.LegacyFileName, devices.FileName},
+	} {
+		if err := legacy.Rename(cfg.StateDir, names[0], names[1]); err != nil {
+			log.Fatalf("state: %v", err)
+		}
 	}
 
 	if cfg.AuthToken == "" {
@@ -82,6 +93,19 @@ func main() {
 		log.Fatalf("devices: %v", err)
 	}
 	srv := server.New(ctx, cfg, lib, rescan.New(cfg), yt, devs)
+	if cfg.Tagger.Enabled {
+		tg, err := tagger.Open(tagger.Config{
+			Libraries:   cfg.Tagger.Libraries,
+			BackupDir:   cfg.Tagger.BackupDir,
+			ReadOnly:    cfg.Tagger.ReadOnly,
+			KeepBackups: cfg.Tagger.KeepBackups,
+		})
+		if err != nil {
+			log.Fatalf("tagger: %v", err)
+		}
+		srv.EnableTagger(tg, cfg.Tagger.Token)
+		log.Printf("tagger enabled (read-only=%v, backups in %s)", cfg.Tagger.ReadOnly, cfg.Tagger.BackupDir)
+	}
 	if cfg.Pairing != "off" && (cfg.Pairing == "open" || devs.Count() == 0) {
 		log.Printf("pairing is open (%s): Diapason apps on your local network can pair with one tap", cfg.Pairing)
 	}

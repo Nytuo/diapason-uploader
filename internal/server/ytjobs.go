@@ -9,8 +9,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/nytuo/diapason-uploader/internal/library"
-	"github.com/nytuo/diapason-uploader/internal/ytdlp"
+	"github.com/nytuo/diapason-sidecar/internal/library"
+	"github.com/nytuo/diapason-sidecar/internal/ytdlp"
 )
 
 const jobTTL = time.Hour

@@ -1,15 +1,15 @@
-# Smallest useful setup: the uploader next to an existing music server.
-# The uploader and your music server MUST mount the same directory.
+# Smallest useful setup: the sidecar next to an existing music server.
+# The sidecar and your music server MUST mount the same directory.
 #
 #   docker compose -f docker-compose.minimal.yaml up -d
-#   docker compose -f docker-compose.minimal.yaml logs diapason-uploader   # first-run hints
+#   docker compose -f docker-compose.minimal.yaml logs diapason-sidecar   # first-run hints
 #
-# Open the Diapason app on the same Wi-Fi: Settings → Uploader → "Pair".
+# Open the Diapason app on the same Wi-Fi: Settings → Sidecar → "Pair".
 # (Pairing is open for 15 minutes after the first start, local network only.)
 
 services:
-  diapason-uploader:
-    image: ghcr.io/nytuo/diapason-uploader:latest
+  diapason-sidecar:
+    image: ghcr.io/nytuo/diapason-sidecar:latest
     restart: unless-stopped
     ports:
       - "8688:8688"

@@ -1,4 +1,4 @@
-// Package ytdlp wraps the yt-dlp executable so the uploader can act as a
+// Package ytdlp wraps the yt-dlp executable so the sidecar can act as a
 // search/download proxy for Diapason clients.
 package ytdlp
 
@@ -21,7 +21,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/nytuo/diapason-uploader/internal/config"
+	"github.com/nytuo/diapason-sidecar/internal/config"
 )
 
 var (
@@ -106,7 +106,7 @@ type streamLookup struct {
 const streamURLTTL = 10 * time.Minute
 
 // New prepares a Manager. workDir is a scratch directory owned by the
-// uploader (downloads land in per-job subdirectories and are always removed).
+// sidecar (downloads land in per-job subdirectories and are always removed).
 func New(cfg config.YtDlp, workDir string) (*Manager, error) {
 	if err := os.MkdirAll(filepath.Join(workDir, "home"), 0o700); err != nil {
 		return nil, fmt.Errorf("create yt-dlp work dir: %w", err)
@@ -585,7 +585,7 @@ func readMeta(path string) Meta {
 }
 
 // StreamURL returns a direct audio URL for id. The URL is bound to this
-// server's IP, so clients must fetch it through the uploader. Answers are
+// server's IP, so clients must fetch it through the sidecar. Answers are
 // cached briefly and concurrent callers share one yt-dlp run.
 func (m *Manager) StreamURL(ctx context.Context, id string) (*url.URL, error) {
 	if !idRe.MatchString(id) {
